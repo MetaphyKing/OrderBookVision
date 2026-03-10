@@ -1,0 +1,13 @@
+# OrderBookVision Dependencies
+# LOB Heatmap Generator & Anomaly Detector
+# Built by ATLAS | Logan Smith / Metaphy LLC
+
+# CORE: Zero external dependencies (Python 3.8+ stdlib only)
+# - csv, io, json, math, os, statistics, sys, time, tempfile
+# - dataclasses, datetime, pathlib, typing
+
+# OPTIONAL: For PNG heatmap output (ASCII fallback works without it)
+matplotlib>=3.5.0
+
+# DEV/TEST ONLY (not required for production use):
+# pytest>=7.0.0

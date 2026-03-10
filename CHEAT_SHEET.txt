@@ -1,0 +1,134 @@
+OrderBookVision v1.0.0 - CHEAT SHEET
+FINAI Forensic Suite | Built by ATLAS | Logan Smith / Metaphy LLC
+=================================================================
+
+QUICK START
+-----------
+python orderbookvision.py demo                        # Try it now (no data needed)
+python orderbookvision.py analyze --input lob.csv     # Full analysis
+python orderbookvision.py validate --input lob.csv    # Check data format
+python orderbookvision.py --version                   # Print version
+
+COMMANDS
+--------
+analyze  --input FILE  [options]   Full pipeline: heatmap + detection + 4 exports
+heatmap  --input FILE  [options]   Heatmap only (no detection)
+detect   --input FILE  [options]   Detection only (no heatmap)
+demo     [options]                 Synthetic data with all 4 patterns injected
+validate --input FILE              Validate format, show first row stats
+
+KEY OPTIONS (analyze/detect/heatmap)
+-------------------------------------
+--input, -i FILE          CSV, JSON, or - (stdin)           [REQUIRED]
+--output-dir, -o DIR      Output folder (default: ./output)
+--prefix, -p STR          File prefix (default: lob_analysis)
+--config PATH             JSON config file for thresholds
+--time-bins INT           Heatmap X resolution (default: 100)
+--price-bins INT          Heatmap Y resolution (default: 50)
+--colormap STR            hot | plasma | RdYlGn_r | inferno | Blues
+--threshold FLOAT         Min anomaly score 0-100 (default: 40.0)
+--layering-ratio FLOAT    Cancel/add ratio 0-1 (default: 0.7)
+--spoof-multiplier FLOAT  Order size multiple (default: 3.0)
+--no-heatmap              Skip PNG generation
+--no-detect               Skip anomaly detection
+--format STR              all,json,csv,iw3d,tf (default: all)
+--verbose, -v             Show progress
+--quiet, -q               Suppress output
+
+OUTPUT FILES (all generated per run)
+--------------------------------------
+{prefix}_heatmap.png        Visual heatmap with anomaly markers (PNG or ASCII)
+{prefix}_report.json        Full analysis report (summary + all anomalies)
+{prefix}_anomalies.csv      Flat timeline CSV (Excel-ready)
+{prefix}_iw3d.json          InvestigationWeb3D EVIDENCE nodes
+{prefix}_tf.json            TemporalForensics pattern timestamps
+
+DETECTION PATTERNS
+------------------
+LAYERING     Cancel/add ratio > 0.7 at same price (min 5 orders in 30s window)
+SPOOFING     Order > 3x average size, cancelled within 5 seconds
+QUOTE_STUFF  Order burst > 5x baseline rate in 1-second window
+WASH_TRADING Same order_id on both sides OR matched FILL buy+sell at same price
+
+SUSPICION SCORES
+----------------
+0-29     CLEAN        Normal order flow
+30-59    SUSPICIOUS   Possible manipulation, investigate further
+60-79    HIGH ALERT   Strong manipulation indicators
+80-100   CRITICAL     Clear manipulation pattern detected
+
+COLUMN ALIASES (auto-detected)
+--------------------------------
+Timestamp:  timestamp, ts, time, datetime, date, time_ns
+Price:      price, px, level, price_level, p
+Quantity:   qty, quantity, size, volume, amount, q, shares
+Side:       side, direction, type, order_side
+Action:     action, event, msg_type, event_type, msg
+Order ID:   order_id, orderid, id, oid, order_key, ref
+
+SIDE VALUES (auto-normalized)
+-------------------------------
+BID: BID, B, BUY, LONG, 1
+ASK: ASK, OFFER, SELL, SHORT, -1, 0, S
+
+ACTION VALUES (auto-normalized)
+--------------------------------
+ADD:    ADD, A, NEW, INSERT, N, 0
+CANCEL: CANCEL, C, DEL, DELETE, D, 2
+MODIFY: MODIFY, M, MOD, UPDATE, U, 1
+FILL:   FILL, F, TRADE, EXEC, MATCH, T, 3
+
+TIMESTAMP FORMATS
+-----------------
+Unix float:    1700000000.5
+Unix int:      1700000000
+Nanoseconds:   1700000000000000000 (auto / 1e9)
+ISO 8601:      2023-11-15T10:30:00Z
+ISO no TZ:     2023-11-15T10:30:00.123456
+Date+time:     2023-11-15 10:30:00
+
+PERFORMANCE LIMITS
+------------------
+1k rows    < 0.5s   < 50 MB
+10k rows   < 2s     < 100 MB
+100k rows  < 10s    < 500 MB
+500k rows  < 60s    < 2 GB
+
+CONFIG FILE TEMPLATE
+--------------------
+{
+  "time_bins": 100,
+  "price_bins": 50,
+  "colormap": "hot",
+  "layering_cancel_ratio": 0.7,
+  "layering_min_orders": 5,
+  "layering_window_seconds": 30.0,
+  "spoofing_size_multiplier": 3.0,
+  "spoofing_cancel_ticks": 5,
+  "quote_stuff_burst_multiplier": 5.0,
+  "wash_time_window": 2.0,
+  "wash_price_tolerance": 0.001,
+  "min_score": 40.0
+}
+
+FINAI INTEGRATION
+-----------------
+IW3D:   POST {prefix}_iw3d.json to InvestigationWeb3D /nodes/batch
+TF:     Feed {prefix}_tf.json to TemporalForensics scan command
+
+TROUBLESHOOTING
+---------------
+No PNG? ->      pip install matplotlib
+0 anomalies?->  Lower --threshold 20 or --layering-ratio 0.5
+Format error?-> python orderbookvision.py validate --input FILE
+Slow? ->        --time-bins 50 --price-bins 25 (reduce resolution)
+
+PYTHON API (one-liner)
+-----------------------
+from orderbookvision import analyze, generate_demo_data, HeatmapConfig
+result = analyze(generate_demo_data(), HeatmapConfig(), output_dir="./out")
+print(result.summary_score)
+
+=================================================================
+ATLAS | Team Brain | Logan Smith / Metaphy LLC | 2026-03-10
+"Quality is not an act, it is a habit."
